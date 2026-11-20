@@ -24,6 +24,8 @@ if TYPE_CHECKING:
         IPCEvent,
         IPCGuildChannel,
         IPCGuildChannelsResponse,
+        IPCGuildConfigPrefixUpdateResponse,
+        IPCGuildConfigResponse,
         IPCGuildDetail,
         IPCGuildDetailResponse,
         IPCGuildMissing,
@@ -126,6 +128,13 @@ def require_int(payload: Mapping[str, Any], key: str) -> int:
         message = f"Missing or invalid '{key}' in payload: {payload}"
         raise IPCError(message)
     return value
+
+def require_str(payload: Mapping[str, Any], key: str) -> str:
+    value = payload.get(key)
+    if value is None:
+        message = f"Missing or invalid '{key}' in payload: {payload}"
+        raise IPCError(message)
+    return str(value)
 
 
 def elapsed_ms(start: float) -> float:
@@ -711,6 +720,19 @@ class InterProcessIntegration(commands.Cog):
         await self.bot.reload_extension(extension)
         log.warning("IPC RELOAD_EXTENSION %s by owner %s", extension, user_id)
         return {"extension": extension, "reloaded": True}
+
+    @ipc_op("GET_GUILD_CONFIG")
+    async def _op_get_guild_config(self, payload: Mapping[str, Any]) -> IPCGuildConfigResponse:
+        guild_id = require_int(payload, "guild_id")
+        return await self.bot.database.get_guild_settings(guild_id)
+
+    @ipc_op("UPDATE_GUILD_PREFIX")
+    async def _op_update_guild_prefix(self, payload: Mapping[str, Any]) -> IPCGuildConfigPrefixUpdateResponse:
+        guild_id = require_int(payload, "guild_id")
+        prefix = require_str(payload, "command_prefix")
+        print(guild_id, prefix)
+        await self.bot.database.edit_prefix_config(guild_id=guild_id, command_prefix=prefix)
+        return {"success": True, "message": ""}
 
 
 async def setup(bot: Bot) -> None:

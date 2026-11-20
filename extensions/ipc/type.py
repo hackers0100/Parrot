@@ -295,6 +295,14 @@ class IPCReloadResponse(TypedDict):
     extension: str
     reloaded: Literal[True]
 
+@type_check_only
+class IPCGuildConfigResponse(TypedDict):
+    pass
+
+@type_check_only
+class IPCGuildConfigPrefixUpdateResponse(TypedDict):
+    success: bool
+    message: str
 
 @type_check_only
 class IPCEvent(TypedDict):

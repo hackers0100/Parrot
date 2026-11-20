@@ -1,13 +1,16 @@
 from __future__ import annotations
 
 import json
+import time
+import httpx
+import asyncio
 from typing import TYPE_CHECKING
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
 from ....app import app
-from ....config import DISCORD_CLIENT_ID, IPC_REQUEST_CHANNEL, TELEMETRY_KEY
+from ....config import DISCORD_CLIENT_ID, IPC_REQUEST_CHANNEL, TELEMETRY_KEY, DISCORD_API_BASE
 from ....utils import ipc_request
 
 if TYPE_CHECKING:
@@ -17,11 +20,26 @@ router = APIRouter()
 
 
 @router.get("/me")
-async def api_me(request: Request) -> JSONResponse:
-    user = request.session.get("user")
-    oauth_guilds = request.session.get("oauth_guilds", [])
-    if not user:
-        return JSONResponse({"authenticated": False}, status_code=401)
+async def api_me(request: Request) -> JSONResponse:  
+    token = request.headers.get("Authorization", "").replace("Bearer ", "")
+    if (not token) or token != request.session.get("auth_token"):
+        return JSONResponse(dict(
+            status=401,
+            message="Unauthorized",
+            authenticated=False
+        ), status_code=401)
+    
+    auth_headers = {"Authorization": f"Bearer {token}"}
+
+    async with httpx.AsyncClient(timeout=10.0) as client:
+        user_resp, guilds_resp = await asyncio.gather(
+            client.get(f"{DISCORD_API_BASE}/users/@me", headers=auth_headers),
+            client.get(f"{DISCORD_API_BASE}/users/@me/guilds", headers=auth_headers),
+        )
+        user_resp.raise_for_status()
+        guilds_resp.raise_for_status()
+        user = user_resp.json()
+        oauth_guilds = guilds_resp.json()
 
     guild_ids = [str(g["id"]) for g in oauth_guilds]
     ipc_data = {}
@@ -72,7 +90,7 @@ async def api_me(request: Request) -> JSONResponse:
     if raw_telemetry:
         telemetry = json.loads(raw_telemetry)
 
-    return JSONResponse(
+    response = JSONResponse(
         {
             "authenticated": True,
             "user": user,
@@ -80,5 +98,7 @@ async def api_me(request: Request) -> JSONResponse:
             "ipc": ipc_meta,
             "telemetry": telemetry,
             "bot_invite_client_id": DISCORD_CLIENT_ID,
+            "status": 200
         }
     )
+    return response

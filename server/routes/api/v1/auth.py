@@ -50,21 +50,25 @@ async def auth_callback(request: Request, code: str, state: str | None = None) -
             raise HTTPException(status_code=400, detail="Failed to exchange Discord OAuth2 code")
         tokens = token_resp.json()
         access_token = tokens["access_token"]
+        request.session["auth_token"] = access_token
 
-        auth_headers = {"Authorization": f"Bearer {access_token}"}
-        user_resp, guilds_resp = await asyncio.gather(
-            client.get(f"{DISCORD_API_BASE}/users/@me", headers=auth_headers),
-            client.get(f"{DISCORD_API_BASE}/users/@me/guilds", headers=auth_headers),
-        )
-        user_resp.raise_for_status()
-        guilds_resp.raise_for_status()
-
-    request.session["user"] = user_resp.json()
-    request.session["oauth_guilds"] = guilds_resp.json()
-    return RedirectResponse("/")
+    return RedirectResponse(f"/login/callback?code={access_token}")
 
 
-@router.post("/logout")
+@router.get("/logout")
 async def auth_logout(request: Request) -> JSONResponse:
+    token = request.session.get("token")
+    if token:
+        url = "https://discord.com/api/oauth2/token/revoke"
+        data = {
+            "client_id": DISCORD_CLIENT_ID,
+            "client_secret": DISCORD_CLIENT_SECRET,
+            "token": token
+        }
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            resp = await client.post(url, data=data)
+            resp.raise_for_status()
+
     request.session.clear()
     return JSONResponse({"ok": True})
+

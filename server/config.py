@@ -11,8 +11,9 @@ load_dotenv()
 DISCORD_API_BASE = "https://discord.com/api/v10"
 DISCORD_CLIENT_ID = os.getenv("DISCORD_CLIENT_ID", "")
 DISCORD_CLIENT_SECRET = os.getenv("DISCORD_CLIENT_SECRET", "")
-DISCORD_REDIRECT_URI = os.getenv("DISCORD_REDIRECT_URI", "http://localhost:8000/auth/callback")
-REDIS_URI = os.getenv("REDIS_URI") or os.getenv("REDIS_URL") or "redis://default:root@upcycled-morning-quiver-35297.db.redis.io:11965"
+WEBSERVER_URI = os.getenv("WEBSERVER_URI", "http://localhost:8000").rstrip("/")
+DISCORD_REDIRECT_URI = WEBSERVER_URI + os.getenv("DISCORD_REDIRECT_PATH", "/api/v1/auth/callback")
+REDIS_URI = os.getenv("REDIS_URI") or os.getenv("REDIS_URL") or ""
 SESSION_SECRET = os.getenv("SESSION_SECRET", secrets.token_hex(32))
 
 IPC_REQUEST_CHANNEL = "bot:ipc:request"
