@@ -730,7 +730,6 @@ class InterProcessIntegration(commands.Cog):
     async def _op_update_guild_prefix(self, payload: Mapping[str, Any]) -> IPCGuildConfigPrefixUpdateResponse:
         guild_id = require_int(payload, "guild_id")
         prefix = require_str(payload, "command_prefix")
-        print(guild_id, prefix)
         await self.bot.database.edit_prefix_config(guild_id=guild_id, command_prefix=prefix)
         return {"success": True, "message": ""}
 
