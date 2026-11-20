@@ -45,7 +45,7 @@ class IndexesMixin(DatabaseMixin):
                     name="global_chat_webhook",
                     partialFilterExpression={
                         "global_chat_config.enabled": True,
-                        "global_chat_config.webhook_uri": {"$type": "string"},
+                        "global_chat_config.webhook_uri": {"$exists": True},
                     },
                 ),
                 IndexModel(
@@ -91,7 +91,7 @@ class IndexesMixin(DatabaseMixin):
                 IndexModel(
                     [("ticket_config.bot_message_id", ASCENDING)],
                     name="ticket_bot_message",
-                    partialFilterExpression={"ticket_config.bot_message_id": {"$type": "string"}},
+                    partialFilterExpression={"ticket_config.bot_message_id": {"$exists": True}},
                 ),
                 IndexModel([("hub_channel_id", ASCENDING)], name="guild_hub_channel"),
                 IndexModel([("suggestion_channel_id", ASCENDING)], name="guild_suggestion_channel"),
