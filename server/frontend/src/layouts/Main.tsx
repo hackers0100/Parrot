@@ -12,7 +12,7 @@ export default function MainLayout({ Navbar }: { Navbar?: React.ReactNode }) {
             <main>
                 <Outlet />
             </main>
-            <footer className="bottom-0 mt-auto ml-auto bg-[var(--surface)] rounded-3 p-4 r-0 max-w-fit align-self-right">
+            <footer className="bottom-0 mt-auto ml-auto bg-(--surface) rounded-3 p-4 r-0 max-w-fit align-self-right">
                 Powered by <a href="https://oreznet.co.in" target="_blank">
                     oreZneT
                 </a>

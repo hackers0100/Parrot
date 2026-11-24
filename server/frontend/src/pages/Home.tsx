@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import type { CommandT } from "@/lib/types";
 import { commandUsage, formatNumber, formatUptime } from "@/lib/utils";
-import "./Home.css";
 
 export default function Home() {
     const [loading, setLoading] = useState(false);
@@ -23,6 +22,17 @@ export default function Home() {
     const [lastUpdated, setLastUpdated] = useState('');
     const [commandType, setCommandType] = useState<'all' | 'prefix' | 'slash'>('all');
     const [query, setQuery] = useState('');
+
+    useEffect(() => {
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = '/styles/Home.css';
+        document.head.appendChild(link);
+
+        return () => {
+            document.head.removeChild(link);
+        };
+    }, []);
 
     async function refresh() {
         setLoading(true);
@@ -134,7 +144,7 @@ export default function Home() {
                             {filteredCommands.map(command => (
                                 <button className={`command-row${selectedCommand === command ? " selected" : ""}`} key={command.kind + command.name}
                                     onClick={() => setSelectedCommand(command)}>
-                                    <span className={"command-symbol "+command.kind}>
+                                    <span className={"command-symbol " + command.kind}>
                                         {command.kind === 'slash' ? '/' : '$'}</span>
                                     <span className="command-main">
                                         <strong>{command.name}</strong>

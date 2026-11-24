@@ -3,12 +3,14 @@ import { useAuthStore } from "@/hooks/useStore"
 import { Route, Routes, useNavigate } from "react-router";
 import GuildConfig from "./Guild";
 import { ChevronRight } from "lucide-react";
+import NotFound from "../404";
 
 export default function Dashboard() {
     return <Routes>
         <Route path="/">
             <Route path="" element={<Index />} />
             <Route path="server/:id" element={<GuildConfig />} />
+            <Route path="*" element={<NotFound />} />
         </Route>
 
     </Routes>

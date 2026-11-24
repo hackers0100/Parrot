@@ -129,12 +129,31 @@ def require_int(payload: Mapping[str, Any], key: str) -> int:
         raise IPCError(message)
     return value
 
+
 def require_str(payload: Mapping[str, Any], key: str) -> str:
     value = payload.get(key)
     if value is None:
         message = f"Missing or invalid '{key}' in payload: {payload}"
         raise IPCError(message)
     return str(value)
+
+
+SNOWFLAKE_MIN = 10**15
+
+
+def stringify_snowflakes(obj: Any) -> Any:
+    if isinstance(obj, bool):
+        return obj
+    if isinstance(obj, int) and obj >= SNOWFLAKE_MIN:
+        return str(obj)
+    if isinstance(obj, list):
+        return [stringify_snowflakes(item) for item in obj]
+    if isinstance(obj, dict):
+        return {
+            (str(k) if isinstance(k, int) and not isinstance(k, bool) and k >= SNOWFLAKE_MIN else k): stringify_snowflakes(v)
+            for k, v in obj.items()
+        }
+    return obj
 
 
 def elapsed_ms(start: float) -> float:
@@ -724,13 +743,41 @@ class InterProcessIntegration(commands.Cog):
     @ipc_op("GET_GUILD_CONFIG")
     async def _op_get_guild_config(self, payload: Mapping[str, Any]) -> IPCGuildConfigResponse:
         guild_id = require_int(payload, "guild_id")
-        return await self.bot.database.get_guild_settings(guild_id)
+        return stringify_snowflakes(await self.bot.database.get_guild_settings(guild_id))
 
     @ipc_op("UPDATE_GUILD_PREFIX")
     async def _op_update_guild_prefix(self, payload: Mapping[str, Any]) -> IPCGuildConfigPrefixUpdateResponse:
         guild_id = require_int(payload, "guild_id")
         prefix = require_str(payload, "command_prefix")
         await self.bot.database.edit_prefix_config(guild_id=guild_id, command_prefix=prefix)
+        return {"success": True, "message": ""}
+    
+    @ipc_op("UPDATE_GUILD_MOD")
+    async def _op_update_guild_moderation(self, payload: Mapping[str, Any]) -> IPCGuildConfigPrefixUpdateResponse:
+        guild_id = require_int(payload, "guild_id")
+        data = payload.get("data", {})
+        mute_role = data.get("mute_role_id", None)
+        modlogs_channel = data.get("moderator_logs_channel_id", None)
+        mod_roles = data.get("moderator_role_ids", [])
+        if not mute_role:
+            await self.bot.database.delete_mute_role(guild_id=guild_id)
+        else:
+            await self.bot.database.edit_mute_config(guild_id=guild_id, mute_role_id=int(mute_role))
+        await self.bot.database.edit_moderator_config(guild_id=guild_id, moderator_logs_channel_id=int(modlogs_channel) if modlogs_channel else None)
+        await self.bot.database.edit_moderator_config(guild_id=guild_id, moderator_role_ids=[int(role_id) for role_id in mod_roles])
+
+        return {"success": True, "message": ""}
+
+    @ipc_op("UPDATE_GUILD_WELCOMER")
+    async def _op_update_guild_welcomer(self, payload: Mapping[str, Any]) -> IPCGuildConfigPrefixUpdateResponse:
+        guild_id = require_int(payload, "guild_id")
+        data = payload.get("data", {})
+        if not data: return {"success": False, "message": "No Changes found"}
+        data["guild_id"] = guild_id
+        if _id := data.get("on_member_join_channel_id"): data['on_member_join_channel_id'] = int(_id)
+        if _id := data.get("on_member_join_role_id"): data['on_member_join_role_id'] = int(_id)
+        if _id := data.get("on_member_leave_channel_id"): data['on_member_leave_channel_id'] = int(_id)
+        await self.bot.database.edit_welcome_config(**data)
         return {"success": True, "message": ""}
 
 
