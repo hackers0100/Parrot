@@ -2,7 +2,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from redis.asyncio import Redis
@@ -18,12 +19,17 @@ app = FastAPI(title="Bot")
 app.state.redis_client = Redis.from_url(REDIS_URI, protocol=3)
 
 app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
+app.mount("/assets", StaticFiles(directory=BASE_DIR /  "frontend" / "dist" / "assets"), name="assets")
 
-templates = Jinja2Templates(directory=BASE_DIR / "templates")
+templates = Jinja2Templates(directory=BASE_DIR / "frontend" / "dist")
 templates.env.filters["commas"] = lambda n: f"{n:,}" if isinstance(n, int) else "-"
 
-
 from .routes import router  # noqa: E402
+
+
+@app.exception_handler(404)
+async def root(request: Request, exc) -> HTMLResponse:
+    return templates.TemplateResponse(request, "index.html")
 
 app.include_router(router)
 app.add_middleware(
