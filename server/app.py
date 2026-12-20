@@ -20,6 +20,7 @@ app.state.redis_client = Redis.from_url(REDIS_URI, protocol=3)
 
 app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 app.mount("/assets", StaticFiles(directory=BASE_DIR /  "frontend" / "dist" / "assets"), name="assets")
+app.mount("/styles", StaticFiles(directory=BASE_DIR /  "frontend" / "dist" / "styles"), name="styles")
 
 templates = Jinja2Templates(directory=BASE_DIR / "frontend" / "dist")
 templates.env.filters["commas"] = lambda n: f"{n:,}" if isinstance(n, int) else "-"

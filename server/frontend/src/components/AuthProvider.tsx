@@ -62,7 +62,7 @@ export function PrivateRoutes() {
 
     useEffect(() => {
         if (!isLoading && !user) {
-            window.location.replace('http://localhost:5173/api/v1/auth/login'); // Use your actual backend port
+            window.location.replace('/api/v1/auth/login');
         }
     }, [isLoading, user]);
 
